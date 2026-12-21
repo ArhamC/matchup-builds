@@ -1,0 +1,12 @@
+# Local data
+*.db
+*.db-*
+data/
+.env
+
+# Build output
+*.exe
+/server
+/collect
+
+.claude/
