@@ -38,12 +38,21 @@ type Client struct {
 	BaseURL func(region string) string
 }
 
+// windowMargin pads every limit window. Riot counts windows on its own
+// clock, so a request sent exactly as our window ends can still land in
+// Riot's previous one and get a 429.
+const windowMargin = time.Second
+
 // New returns a client that stays under the given rate limits.
 func New(key string, limits []Window, logger *slog.Logger) *Client {
+	padded := make([]Window, len(limits))
+	for i, w := range limits {
+		padded[i] = Window{w.Limit, w.Period + windowMargin}
+	}
 	return &Client{
 		key:     key,
 		http:    &http.Client{Timeout: 20 * time.Second},
-		limiter: NewLimiter(limits),
+		limiter: NewLimiter(padded),
 		logger:  logger,
 		BaseURL: func(region string) string { return "https://" + region + ".api.riotgames.com" },
 	}
