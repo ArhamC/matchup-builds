@@ -68,19 +68,6 @@ input[type="search"] {
 
 /* ---------- picker ---------- */
 
-.slots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 14px; }
-.slot {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-  min-height: 96px; padding: 10px 6px;
-  border-style: dashed;
-}
-.slot.filled { border-style: solid; }
-.slot.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
-.slot:first-child .slot-label { color: var(--accent); }
-.slot-img { width: 48px; height: 48px; border-radius: 8px; }
-.slot-label { font-size: 13px; color: var(--muted); text-align: center; }
-.slot.filled .slot-label { color: var(--text); }
-
 .picker { display: flex; gap: 8px; margin-bottom: 12px; }
 .picker input { flex: 1; }
 
@@ -98,15 +85,14 @@ input[type="search"] {
   font-size: 11px; color: var(--muted);
 }
 .champ:hover { background: var(--panel-2); color: var(--text); }
-.champ.picked { opacity: .35; }
+.champ.picked { background: rgba(142, 224, 90, .15); color: var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; }
 .champ-img { width: 44px; height: 44px; border-radius: 8px; }
 
 /* ---------- result ---------- */
 
-.result-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.result-head { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; }
+.result-icon { width: 56px; height: 56px; border-radius: 12px; border: 2px solid var(--border); }
 .result-head h2 { font-size: 24px; }
-.traits { display: flex; gap: 6px; flex-wrap: wrap; }
-.trait { background: rgba(142, 224, 90, .12); color: var(--accent); border-radius: 999px; padding: 3px 10px; font-size: 13px; font-weight: 600; }
 .warn { background: rgba(242, 115, 107, .1); color: var(--bad); border-radius: 8px; padding: 8px 12px; margin: 0 0 12px; font-size: 14px; }
 
 .cards { display: grid; grid-template-columns: 1fr 1.4fr; gap: 20px; }
@@ -161,5 +147,4 @@ footer { max-width: 1100px; margin: 0 auto; padding: 8px 24px 40px; color: var(-
 @media (max-width: 800px) {
   .cards { grid-template-columns: 1fr; }
   .row-group { grid-template-columns: repeat(2, auto); }
-  .slots { grid-template-columns: repeat(3, 1fr); }
 }

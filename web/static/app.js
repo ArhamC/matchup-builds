@@ -6,9 +6,7 @@ const $ = (id) => document.getElementById(id);
 
 let meta = null;
 const champsByKey = new Map();
-// slots[0] is the lane opponent, slots[1..4] the rest of the enemy team.
-const slots = [0, 0, 0, 0, 0];
-let activeSlot = 0;
+let opponent = 0; // champion key of the lane opponent, 0 = none picked
 
 async function api(path) {
   const res = await fetch(path);
@@ -29,10 +27,8 @@ function img(src, alt, cls = "icon") {
   return el;
 }
 
-const champImg = (key, cls) => {
-  const c = champsByKey.get(key);
-  return c ? img(`${CDN}/${meta.version}/img/champion/${c.id}.png`, c.name, cls) : text("?");
-};
+const champSrc = (key) => `${CDN}/${meta.version}/img/champion/${champsByKey.get(key).id}.png`;
+const champImg = (key, cls) => champsByKey.has(key) ? img(champSrc(key), champsByKey.get(key).name, cls) : text("?");
 const itemImg = (id, cls) => img(`${CDN}/${meta.version}/img/item/${id}.png`, meta.items[id] || `Item ${id}`, cls);
 const runeImg = (id, cls) => {
   const r = meta.runes[id];
@@ -64,28 +60,6 @@ function statLine(stat) {
 
 // ---------- champion picker ----------
 
-function renderSlots() {
-  const box = $("slots");
-  box.replaceChildren();
-  slots.forEach((key, i) => {
-    const b = document.createElement("button");
-    b.type = "button";
-    b.className = "slot" + (i === activeSlot ? " active" : "") + (key ? " filled" : "");
-    b.setAttribute("aria-label", i === 0 ? "Lane opponent" : `Enemy ${i}`);
-    if (key) b.append(champImg(key, "slot-img"));
-    b.append(text(key ? champsByKey.get(key).name : i === 0 ? "Lane opponent" : "Enemy", "slot-label"));
-    b.addEventListener("click", () => {
-      if (activeSlot === i && key) {
-        slots[i] = 0; // clicking the selected, filled slot clears it
-        update();
-      }
-      activeSlot = i;
-      renderSlots();
-    });
-    box.append(b);
-  });
-}
-
 function renderGrid() {
   const q = $("champ-search").value.trim().toLowerCase();
   const grid = $("champ-grid");
@@ -94,22 +68,19 @@ function renderGrid() {
     if (q && !c.name.toLowerCase().includes(q)) continue;
     const b = document.createElement("button");
     b.type = "button";
-    b.className = "champ" + (slots.includes(c.key) ? " picked" : "");
-    b.append(img(`${CDN}/${meta.version}/img/champion/${c.id}.png`, c.name, "champ-img"), text(c.name));
+    b.className = "champ" + (c.key === opponent ? " picked" : "");
+    b.setAttribute("aria-pressed", String(c.key === opponent));
+    b.append(img(champSrc(c.key), c.name, "champ-img"), text(c.name));
     b.addEventListener("click", () => pick(c.key));
     grid.append(b);
   }
 }
 
 function pick(key) {
-  const existing = slots.indexOf(key);
-  if (existing !== -1) slots[existing] = 0;
-  slots[activeSlot] = key;
-  // Move on to the next empty slot.
-  const next = slots.findIndex((k, i) => !k && i > 0);
-  if (next !== -1) activeSlot = next;
+  opponent = key;
   $("champ-search").value = "";
   update();
+  if (key) $("result").scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 $("champ-search").addEventListener("input", renderGrid);
@@ -118,37 +89,29 @@ $("champ-search").addEventListener("keydown", (e) => {
   const first = $("champ-grid").querySelector(".champ");
   if (first) first.click();
 });
-$("clear").addEventListener("click", () => {
-  slots.fill(0);
-  activeSlot = 0;
-  update();
-});
+$("clear").addEventListener("click", () => pick(0));
 
 function update() {
-  renderSlots();
   renderGrid();
-  const params = new URLSearchParams();
-  if (slots[0]) params.set("vs", slots[0]);
-  const team = slots.slice(1).filter(Boolean);
-  if (team.length) params.set("team", team.join(","));
-  history.replaceState(null, "", params.toString() ? `?${params}` : location.pathname);
-  loadBuild(params);
+  history.replaceState(null, "", opponent ? `?vs=${opponent}` : location.pathname);
+  loadBuild();
 }
 
 // ---------- the recommendation ----------
 
 let buildRequest = 0;
 
-async function loadBuild(params) {
+async function loadBuild() {
   const box = $("result");
-  if (!params.toString()) {
+  if (!opponent) {
     box.hidden = true;
     return;
   }
+  const key = opponent;
   const id = ++buildRequest;
   let b;
   try {
-    b = await api(`/api/build?${params}`);
+    b = await api(`/api/build?vs=${key}`);
   } catch (err) {
     box.hidden = false;
     $("result-title").textContent = err.message;
@@ -157,19 +120,15 @@ async function loadBuild(params) {
   if (id !== buildRequest) return; // a newer pick is loading
 
   box.hidden = false;
-  const lane = slots[0] ? champsByKey.get(slots[0]).name : null;
-  $("result-title").textContent = b.mode === "matchup"
-    ? `vs ${lane}`
-    : lane ? `vs ${lane} and their team` : "vs this enemy team";
-  $("result-sub").textContent = b.mode === "matchup"
-    ? `${b.games} games · ${pct(b.win_rate)} win rate`
-    : `${b.games} games, weighted by how similar their enemy team was · ${pct(b.win_rate)} win rate`;
-  $("traits").replaceChildren(...b.traits.map(t => text(t, "trait")));
+  $("result-icon").src = champSrc(key);
+  $("result-icon").alt = champsByKey.get(key).name;
+  $("result-title").textContent = `vs ${champsByKey.get(key).name}`;
+  $("result-sub").textContent = `${b.games} game${b.games === 1 ? "" : "s"} · ${pct(b.win_rate)} win rate`;
 
   const warn = $("result-warn");
   warn.hidden = b.games >= 5;
   warn.textContent = b.games === 0
-    ? "No games in this matchup yet. Add enemy teammates to find similar games."
+    ? "No games against this champion yet."
     : "Only a few games here, so take this with a grain of salt.";
 
   renderRunes(b.runes);
@@ -237,10 +196,10 @@ function renderChoice(id, stats, icons) {
     box.replaceChildren(text("—"));
     return;
   }
-  const icons_ = document.createElement("div");
-  icons_.className = "icons";
-  icons_.append(...icons(stats[0]));
-  box.replaceChildren(icons_, statLine(stats[0]));
+  const row = document.createElement("div");
+  row.className = "icons";
+  row.append(...icons(stats[0]));
+  box.replaceChildren(row, statLine(stats[0]));
 }
 
 // ---------- tables ----------
@@ -263,10 +222,9 @@ function wrCell(wr) {
   return td;
 }
 
-async function loadTables() {
-  const { matchups, comps } = await api("/api/matchups");
-  const body = $("matchups").querySelector("tbody");
-  body.replaceChildren(...matchups.map(m => {
+async function loadMatchups() {
+  const matchups = await api("/api/matchups");
+  $("matchups").querySelector("tbody").replaceChildren(...matchups.map(m => {
     const tr = document.createElement("tr");
     const c = champsByKey.get(m.champion);
     tr.dataset.search = (c?.name || "").toLowerCase();
@@ -277,27 +235,12 @@ async function loadTables() {
       cell(m.keystone ? runeImg(m.keystone) : text("—")),
       cell(m.first_item ? itemImg(m.first_item) : text("—")),
     );
-    const open = () => {
-      slots.fill(0);
-      slots[0] = m.champion;
-      activeSlot = 1;
-      update();
-      $("result").scrollIntoView({ behavior: "smooth" });
-    };
-    tr.addEventListener("click", open);
-    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+    tr.addEventListener("click", () => pick(m.champion));
+    tr.addEventListener("keydown", (e) => { if (e.key === "Enter") pick(m.champion); });
     return tr;
   }));
   $("matchups-empty").hidden = matchups.length > 0;
   filterMatchups();
-
-  $("comps").querySelector("tbody").replaceChildren(...comps.map(r => {
-    const tr = document.createElement("tr");
-    tr.append(cell(text(r.trait)), numCell(r.games), wrCell(r.win_rate),
-      cell(r.keystone ? runeImg(r.keystone) : text("—")),
-      cell(r.first_item ? itemImg(r.first_item) : text("—")));
-    return tr;
-  }));
 }
 
 function filterMatchups() {
@@ -340,16 +283,12 @@ async function start() {
     ? `Best runes and builds from ${meta.games.toLocaleString()} ranked games by top ${meta.champion.name} one-tricks (${pct(meta.win_rate)} win rate${patches ? ", " + patches : ""}).`
     : "No games collected yet.";
 
-  // Restore a shared link like ?vs=122&team=238,22
-  const params = new URLSearchParams(location.search);
-  const vs = Number(params.get("vs"));
-  if (champsByKey.has(vs)) slots[0] = vs;
-  (params.get("team") || "").split(",").map(Number).filter(k => champsByKey.has(k)).slice(0, 4)
-    .forEach((k, i) => { slots[i + 1] = k; });
-  activeSlot = slots[0] ? Math.max(1, slots.findIndex((k, i) => !k && i > 0)) : 0;
+  // Restore a shared link like ?vs=122
+  const vs = Number(new URLSearchParams(location.search).get("vs"));
+  opponent = champsByKey.has(vs) ? vs : 0;
   update();
 
-  loadTables().catch(() => {});
+  loadMatchups().catch(() => {});
   loadPlayers().catch(() => {});
 }
 

@@ -158,66 +158,19 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, out)
 }
 
-// build recommends a build. ?vs=<champion key> is the lane opponent and
-// ?team=<keys> the rest of the enemy team; either may be left out, but not
-// both.
+// build recommends a build against ?vs=<champion key>, the lane opponent.
 func (s *Server) build(w http.ResponseWriter, r *http.Request) {
-	q := r.URL.Query()
-	var team analysis.Team
-	if v := q.Get("vs"); v != "" {
-		key, ok := s.champKey(v)
-		if !ok {
-			writeError(w, http.StatusBadRequest, "unknown champion in vs")
-			return
-		}
-		team.LaneOpponent = key
-	}
-	if v := q.Get("team"); v != "" {
-		for _, part := range strings.Split(v, ",") {
-			key, ok := s.champKey(part)
-			if !ok {
-				writeError(w, http.StatusBadRequest, "unknown champion in team")
-				return
-			}
-			if !slices.Contains(team.Enemies, key) {
-				team.Enemies = append(team.Enemies, key)
-			}
-		}
-		if len(team.Enemies) > 5 {
-			writeError(w, http.StatusBadRequest, "a team has at most 5 champions")
-			return
-		}
-	}
-	if team.LaneOpponent == 0 && len(team.Enemies) == 0 {
-		writeError(w, http.StatusBadRequest, "pick a lane opponent or enemy team")
+	opponent, ok := s.champKey(r.URL.Query().Get("vs"))
+	if !ok {
+		writeError(w, http.StatusBadRequest, "pick a lane opponent")
 		return
 	}
-
 	games, err := s.loadGames(r.Context())
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
-	type resp struct {
-		Mode   string   `json:"mode"` // "matchup" or "team"
-		Traits []string `json:"traits"`
-		analysis.Build
-	}
-	out := resp{Mode: "matchup", Traits: []string{}}
-	if len(team.Enemies) == 0 {
-		out.Build = analysis.Recommend(games, analysis.VsChampion(team.LaneOpponent))
-	} else {
-		out.Mode = "team"
-		all := team.Enemies
-		if team.LaneOpponent != 0 && !slices.Contains(all, team.LaneOpponent) {
-			all = append(slices.Clone(all), team.LaneOpponent)
-		}
-		if t := analysis.Traits(all, s.data.Champions); t != nil {
-			out.Traits = t
-		}
-		out.Build = analysis.Recommend(games, analysis.VsTeam(team, s.data.Champions))
-	}
-	writeJSON(w, http.StatusOK, out)
+	writeJSON(w, http.StatusOK, analysis.Recommend(games, analysis.VsChampion(opponent)))
 }
 
 func (s *Server) champKey(v string) (int, bool) {
@@ -235,10 +188,7 @@ func (s *Server) matchups(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, err)
 		return
 	}
-	writeJSON(w, http.StatusOK, map[string]any{
-		"matchups": nonNil(analysis.Matchups(games)),
-		"comps":    nonNil(analysis.Comps(games, s.data.Champions)),
-	})
+	writeJSON(w, http.StatusOK, nonNil(analysis.Matchups(games)))
 }
 
 func (s *Server) players(w http.ResponseWriter, r *http.Request) {

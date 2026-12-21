@@ -110,27 +110,24 @@ func TestMetaWithNoGames(t *testing.T) {
 func TestBuild(t *testing.T) {
 	h := setup(t)
 	var b struct {
-		Mode  string `json:"mode"`
-		Games int    `json:"games"`
+		Games int `json:"games"`
 		Path  []struct {
 			Best struct {
 				IDs []int `json:"ids"`
 			} `json:"best"`
 		} `json:"path"`
-		Traits []string `json:"traits"`
 	}
 	if code := get(t, h, "/api/build?vs=122", &b); code != http.StatusOK {
 		t.Fatalf("status %d", code)
 	}
-	if b.Mode != "matchup" || b.Games != 6 || len(b.Path) != 1 || b.Path[0].Best.IDs[0] != 3116 {
+	if b.Games != 6 || len(b.Path) != 1 || b.Path[0].Best.IDs[0] != 3116 {
 		t.Errorf("build = %+v", b)
 	}
-
-	if code := get(t, h, "/api/build?vs=122&team=17", &b); code != http.StatusOK || b.Mode != "team" || b.Games != 6 || b.Traits == nil {
-		t.Errorf("team build: status %d, %+v", code, b)
+	if code := get(t, h, "/api/build?vs=17", &b); code != http.StatusOK || b.Games != 0 {
+		t.Errorf("no games vs Teemo: status %d, %+v", code, b)
 	}
 
-	for _, bad := range []string{"/api/build", "/api/build?vs=999", "/api/build?vs=27", "/api/build?team=abc", "/api/build?team=17,17,17,122,1,2,3"} {
+	for _, bad := range []string{"/api/build", "/api/build?vs=999", "/api/build?vs=27", "/api/build?vs=abc"} {
 		if code := get(t, h, bad, nil); code != http.StatusBadRequest {
 			t.Errorf("%s: status %d, want 400", bad, code)
 		}
@@ -139,14 +136,11 @@ func TestBuild(t *testing.T) {
 
 func TestMatchupsAndPlayers(t *testing.T) {
 	h := setup(t)
-	var m struct {
-		Matchups []struct {
-			Champion int `json:"champion"`
-			Games    int `json:"games"`
-		} `json:"matchups"`
-		Comps []any `json:"comps"`
+	var m []struct {
+		Champion int `json:"champion"`
+		Games    int `json:"games"`
 	}
-	if code := get(t, h, "/api/matchups", &m); code != http.StatusOK || len(m.Matchups) != 1 || m.Matchups[0].Games != 6 || m.Comps == nil {
+	if code := get(t, h, "/api/matchups", &m); code != http.StatusOK || len(m) != 1 || m[0].Champion != 122 || m[0].Games != 6 {
 		t.Errorf("matchups: status %d, %+v", code, m)
 	}
 
@@ -158,7 +152,6 @@ func TestMatchupsAndPlayers(t *testing.T) {
 		t.Errorf("players: status %d, %+v", code, players)
 	}
 }
-
 func TestStaticAndHeaders(t *testing.T) {
 	h := setup(t)
 	rec := httptest.NewRecorder()

@@ -1,14 +1,13 @@
 # Matchup Builds
 
 The best runes and build path for a League of Legends champion against
-every lane opponent and enemy team comp, worked out from the ranked games
-of the champion's best one-tricks. Built for **Singed**, works for any
+every lane opponent, worked out from the ranked games of the champion's
+best one-tricks. Built for **Singed**, works for any
 champion.
 
 Pick your lane opponent and the site shows the rune page, 3-item build
 path, starting items, boots, summoner spells and skill order that won the
-most for top Singed players in that matchup. Add the rest of the enemy
-team and it weighs every game by how similar the enemy team was.
+most for top Singed players in that matchup.
 
 ![Go](https://img.shields.io/badge/Go-1.27-00ADD8) ![SQLite](https://img.shields.io/badge/SQLite-pure%20Go-003B57)
 
@@ -21,7 +20,7 @@ Challenger/GM ladders  ──▶  find the champion's  ──▶  players     �
 champion mastery            mains (mastery,           games            /api/matchups
 match history               recently active)          (runes, items    champion picker,
 match + timeline       ──▶  extract each game    ──▶   in buy order,   build cards,
-                            they played on it          enemy team...)  matchup tables
+                            they played on it          opponent...)    matchup table
 ```
 
 1. **Find the players.** The collector reads the Challenger and
@@ -29,8 +28,8 @@ match + timeline       ──▶  extract each game    ──▶   in buy order,
    players with at least 250,000 mastery points on the champion who played
    it recently.
 2. **Collect their games.** For each player it pulls recent ranked solo
-   games on the champion. From the match it takes runes, summoner spells,
-   the lane opponent and the enemy team. From the match timeline it takes
+   games on the champion. From the match it takes runes, summoner spells
+   and the lane opponent. From the match timeline it takes
    items in the order they were bought (undone purchases removed) and the
    order abilities were maxed.
 3. **Recommend.** For a matchup, games against that lane opponent are
@@ -40,11 +39,6 @@ match + timeline       ──▶  extract each game    ──▶   in buy order,
    12–8 staple.
 4. **Build path.** Items are picked one slot at a time among games that
    started the same way, so the path is something players actually build.
-5. **Team comps.** Each enemy team gets traits from Riot's champion data:
-   AP heavy, AD heavy, tanky, bruisers, assassins or ranged heavy. Against
-   a full team, each game counts by similarity, squared so close matches
-   dominate: +2 for the same lane opponent, +1 per shared champion and +0.5
-   per shared trait.
 
 ### Rate limits
 
@@ -104,8 +98,7 @@ Settings come from environment variables or `.env`.
 |--------|------------------------------------|-----------------------------------------------|
 | `GET`  | `/api/meta`                        | Champion, patch, game count, names and icons  |
 | `GET`  | `/api/build?vs=122`                | Best build against a lane opponent (by champion key) |
-| `GET`  | `/api/build?vs=122&team=238,22`    | Best build against an enemy team              |
-| `GET`  | `/api/matchups`                    | Every lane matchup, and results by team comp  |
+| `GET`  | `/api/matchups`                    | Every lane matchup                            |
 | `GET`  | `/api/players`                     | The players the data comes from               |
 | `GET`  | `/healthz`                         | Health check                                  |
 
@@ -117,7 +110,7 @@ cmd/server/           website (and optional scheduled collection)
 internal/riot/        Riot API client and rate limiter
 internal/ddragon/     items, runes and champions from Data Dragon
 internal/collector/   finds players, turns matches + timelines into games
-internal/analysis/    recommendations, matchups, team comp traits
+internal/analysis/    recommendations and the matchup table
 internal/store/       SQLite storage
 internal/api/         JSON API
 web/static/           the page (plain HTML, CSS, JavaScript)

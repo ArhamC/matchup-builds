@@ -5,7 +5,6 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/ArhamC/matchup-builds/internal/ddragon"
 	"github.com/ArhamC/matchup-builds/internal/store"
 )
 
@@ -103,50 +102,13 @@ func TestOtherStats(t *testing.T) {
 	}
 }
 
-var champs = map[int]ddragon.Champion{
-	1:   {Key: 1, Name: "Annie", Tags: []string{"Mage"}, Damage: ddragon.AP, Ranged: true},
-	103: {Key: 103, Name: "Ahri", Tags: []string{"Mage", "Assassin"}, Damage: ddragon.AP, Ranged: true},
-	99:  {Key: 99, Name: "Lux", Tags: []string{"Mage", "Support"}, Damage: ddragon.AP, Ranged: true},
-	54:  {Key: 54, Name: "Malphite", Tags: []string{"Tank", "Mage"}, Damage: ddragon.AP},
-	32:  {Key: 32, Name: "Amumu", Tags: []string{"Tank", "Mage"}, Damage: ddragon.AP},
-	122: {Key: 122, Name: "Darius", Tags: []string{"Fighter", "Tank"}, Damage: ddragon.AD},
-	238: {Key: 238, Name: "Zed", Tags: []string{"Assassin"}, Damage: ddragon.AD},
-	22:  {Key: 22, Name: "Ashe", Tags: []string{"Marksman"}, Damage: ddragon.AD, Ranged: true},
-}
-
-func TestTraits(t *testing.T) {
-	got := Traits([]int{1, 103, 99, 54, 32}, champs)
-	if !slices.Equal(got, []string{APHeavy, Tanky}) {
-		t.Errorf("mage + tank team = %v", got)
-	}
-	if got := Traits([]int{122, 238, 22}, champs); len(got) != 0 {
-		t.Errorf("mixed team = %v", got)
-	}
-}
-
-func TestVsTeamPrefersSimilarGames(t *testing.T) {
-	same := store.Game{LaneOpponent: 122, Enemies: []int{122, 238, 22, 103, 99}}
-	similar := store.Game{LaneOpponent: 54, Enemies: []int{54, 1, 103, 99, 32}} // also AP heavy
-	unrelated := store.Game{LaneOpponent: 17, Enemies: []int{17}}
-
-	w := VsTeam(Team{LaneOpponent: 122, Enemies: []int{238, 22, 103, 99}}, champs)
-	if !(w(same) > w(similar) && w(similar) > 0 && w(unrelated) == 0) {
-		t.Errorf("weights: same=%v similar=%v unrelated=%v", w(same), w(similar), w(unrelated))
-	}
-}
-
-func TestMatchupsAndComps(t *testing.T) {
+func TestMatchups(t *testing.T) {
 	var games []store.Game
 	games = append(games, repeat(3, game(darius, true, grasp, rylai))...)
 	games = append(games, game(teemo, false, conq, sunf))
-	games[0].Enemies = []int{1, 103, 99, 54, 32}
 
 	m := Matchups(games)
 	if len(m) != 2 || m[0].Champion != darius || m[0].Games != 3 || m[0].Keystone != grasp || m[0].FirstItem != rylai || m[0].WinRate != 100 {
 		t.Errorf("matchups = %+v", m)
-	}
-	comps := Comps(games, champs)
-	if len(comps) != 2 || comps[0].Trait != APHeavy || comps[0].Games != 1 {
-		t.Errorf("comps = %+v", comps)
 	}
 }

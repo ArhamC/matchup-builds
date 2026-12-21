@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Matchup Builds</title>
-  <meta name="description" content="The best runes and build path against every matchup and enemy team comp, worked out from top one-tricks' ranked games.">
+  <meta name="description" content="The best runes and build path against every lane matchup, worked out from top one-tricks' ranked games.">
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -20,9 +20,8 @@
 
   <main>
     <section class="panel">
-      <h2>Who are you playing against?</h2>
-      <p class="hint">Pick your lane opponent for the best build in that matchup. Add the rest of the enemy team to factor in their comp. Click a slot to change it.</p>
-      <div class="slots" id="slots"></div>
+      <h2>Who is your lane opponent?</h2>
+      <p class="hint">Pick a champion to see the runes and build that worked best against it.</p>
       <div class="picker">
         <input id="champ-search" type="search" placeholder="Search champions" aria-label="Search champions" autocomplete="off">
         <button class="ghost" id="clear" type="button">Clear</button>
@@ -32,11 +31,11 @@
 
     <section id="result" hidden>
       <div class="result-head">
+        <img id="result-icon" class="result-icon" alt="">
         <div>
           <h2 id="result-title"></h2>
           <p class="sub" id="result-sub"></p>
         </div>
-        <div class="traits" id="traits"></div>
       </div>
       <p class="warn" id="result-warn" hidden></p>
 
@@ -73,16 +72,6 @@
         </table>
       </div>
       <p class="empty" id="matchups-empty" hidden>No games collected yet. Run the collector first.</p>
-    </section>
-
-    <section class="panel">
-      <h2>By enemy team comp</h2>
-      <div class="table-wrap">
-        <table id="comps">
-          <thead><tr><th>Enemy team</th><th class="num">Games</th><th class="num">Win rate</th><th>Keystone</th><th>First item</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
     </section>
 
     <section class="panel">

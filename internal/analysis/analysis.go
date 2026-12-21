@@ -1,5 +1,5 @@
-// Package analysis turns saved games into build and rune recommendations:
-// against one lane opponent, or against a whole enemy team.
+// Package analysis turns saved games into build and rune recommendations
+// against each lane opponent.
 //
 // "Best" means the highest win rate after adjusting for sample size: each
 // option's record gets Prior extra games at the overall win rate. On top of
@@ -35,7 +35,7 @@ type Stat struct {
 	Key      string  `json:"key"`
 	IDs      []int   `json:"ids"`
 	Games    int     `json:"games"`    // games it appeared in
-	Weight   float64 `json:"weight"`   // the same, weighted by similarity
+	Weight   float64 `json:"weight"`   // the same, weighted
 	WinRate  float64 `json:"win_rate"` // 0-100, weighted
 	PickRate float64 `json:"pick_rate"`
 	Score    float64 `json:"score"`    // adjusted win rate, used for ranking
