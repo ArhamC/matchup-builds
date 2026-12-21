@@ -93,6 +93,59 @@ func (c *Client) AccountByRiotID(ctx context.Context, region, name, tag string) 
 	return a, err
 }
 
+// AccountByPUUID finds a player's Riot ID.
+func (c *Client) AccountByPUUID(ctx context.Context, region, puuid string) (Account, error) {
+	var a Account
+	err := c.get(ctx, region, "/riot/account/v1/accounts/by-puuid/"+url.PathEscape(puuid), &a)
+	return a, err
+}
+
+// LeagueEntry is one player on a ranked ladder.
+type LeagueEntry struct {
+	PUUID        string `json:"puuid"`
+	LeaguePoints int    `json:"leaguePoints"`
+	Wins         int    `json:"wins"`
+	Losses       int    `json:"losses"`
+}
+
+// Ladder tiers with a single league per server.
+var LadderTiers = map[string]string{
+	"challenger":  "CHALLENGER",
+	"grandmaster": "GRANDMASTER",
+	"master":      "MASTER",
+}
+
+// Ladder lists everyone in a top ranked solo tier on a server (platform),
+// e.g. Ladder(ctx, "euw1", "grandmaster").
+func (c *Client) Ladder(ctx context.Context, platform, tier string) ([]LeagueEntry, error) {
+	if _, ok := LadderTiers[tier]; !ok {
+		return nil, fmt.Errorf("unknown ladder tier %q", tier)
+	}
+	var league struct {
+		Entries []LeagueEntry `json:"entries"`
+	}
+	err := c.get(ctx, strings.ToLower(platform), "/lol/league/v4/"+tier+"leagues/by-queue/RANKED_SOLO_5x5", &league)
+	return league.Entries, err
+}
+
+// Mastery is how much someone has played one champion.
+type Mastery struct {
+	ChampionPoints int   `json:"championPoints"`
+	LastPlayTime   int64 `json:"lastPlayTime"` // ms since epoch
+}
+
+// ChampionMastery returns a player's mastery of one champion. A player who
+// never played it gets a zero Mastery, not an error.
+func (c *Client) ChampionMastery(ctx context.Context, platform, puuid string, champion int) (Mastery, error) {
+	var m Mastery
+	err := c.get(ctx, strings.ToLower(platform),
+		"/lol/champion-mastery/v4/champion-masteries/by-puuid/"+url.PathEscape(puuid)+"/by-champion/"+strconv.Itoa(champion), &m)
+	if errors.Is(err, ErrNotFound) {
+		return Mastery{}, nil
+	}
+	return m, err
+}
+
 // MatchQuery filters a player's match history.
 type MatchQuery struct {
 	Queue     int

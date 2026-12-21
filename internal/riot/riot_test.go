@@ -53,6 +53,36 @@ func TestMatchIDsQuery(t *testing.T) {
 	}
 }
 
+func TestLadderAndMastery(t *testing.T) {
+	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/euw1/lol/league/v4/grandmasterleagues/by-queue/RANKED_SOLO_5x5":
+			w.Write([]byte(`{"tier":"GRANDMASTER","entries":[{"puuid":"p1","leaguePoints":900}]}`))
+		case "/euw1/lol/champion-mastery/v4/champion-masteries/by-puuid/p1/by-champion/27":
+			w.Write([]byte(`{"championId":27,"championPoints":1625028,"lastPlayTime":1797793034000}`))
+		default:
+			http.NotFound(w, r)
+		}
+	})
+	ctx := context.Background()
+	entries, err := c.Ladder(ctx, "EUW1", "grandmaster")
+	if err != nil || len(entries) != 1 || entries[0].PUUID != "p1" || entries[0].LeaguePoints != 900 {
+		t.Fatalf("ladder = %+v, %v", entries, err)
+	}
+	if _, err := c.Ladder(ctx, "EUW1", "iron"); err == nil {
+		t.Error("expected an error for a tier without a single ladder")
+	}
+	m, err := c.ChampionMastery(ctx, "EUW1", "p1", 27)
+	if err != nil || m.ChampionPoints != 1625028 {
+		t.Errorf("mastery = %+v, %v", m, err)
+	}
+	// Never played: zero, not an error.
+	m, err = c.ChampionMastery(ctx, "EUW1", "p2", 27)
+	if err != nil || m.ChampionPoints != 0 {
+		t.Errorf("unplayed mastery = %+v, %v", m, err)
+	}
+}
+
 func TestErrors(t *testing.T) {
 	status := http.StatusNotFound
 	c := newTestClient(t, func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(status) })

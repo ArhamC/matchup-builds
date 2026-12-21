@@ -28,6 +28,7 @@ type Item struct {
 	Gold      int    `json:"gold"`
 	Boots     bool   `json:"boots"`     // tier 2+ boots
 	Completed bool   `json:"completed"` // a finished (legendary) item
+	Trinket   bool   `json:"trinket"`   // wards, not part of a build
 }
 
 // Rune is one rune you can pick, such as Grasp of the Undying.
@@ -270,10 +271,11 @@ func ParseItems(raw []byte) (map[int]Item, error) {
 		}
 		boots := slices.Contains(r.Tags, "Boots") && id != 1001 // 1001 = plain Boots
 		items[id] = Item{
-			ID:    id,
-			Name:  r.Name,
-			Gold:  r.Gold.Total,
-			Boots: boots,
+			ID:      id,
+			Name:    r.Name,
+			Gold:    r.Gold.Total,
+			Boots:   boots,
+			Trinket: slices.Contains(r.Tags, "Trinket"),
 			Completed: !boots &&
 				r.Gold.Purchasable &&
 				r.Maps[summonersRift] &&
