@@ -23,8 +23,9 @@ match + timeline       ──▶  extract each game    ──▶   in buy order,
                             they played on it          opponent...)    matchup table
 ```
 
-1. **Find the players.** The collector reads the Challenger and
-   Grandmaster ladders of each server (KR, EUW and NA by default) and keeps
+1. **Find the players.** The collector reads the Challenger,
+   Grandmaster and Master ladders of each server (KR, EUW and NA by
+   default) and keeps
    players with at least 250,000 mastery points on the champion who played
    it recently.
 2. **Collect their games.** For each player it pulls recent ranked solo
@@ -45,8 +46,10 @@ match + timeline       ──▶  extract each game    ──▶   in buy order,
 A free development key allows 20 requests a second and 100 every 2
 minutes. The client paces itself under both limits and honours
 `Retry-After` on a 429. Mastery lookups and already-seen matches are
-cached in the database, so only the first run is slow (about 2 hours for
-100 players). Later runs only fetch new games.
+cached in the database (mastery for 7 days), so only the first run is slow:
+checking ~33,000 ladder players takes about 11 hours on a development key,
+highest LP first, plus a couple of hours for games. Later runs only fetch
+new games. Set `LADDER_TIERS=challenger,grandmaster` for a ~2 hour run.
 
 ## Run it
 
@@ -82,7 +85,7 @@ Settings come from environment variables or `.env`.
 | `RIOT_API_KEY`     | (none)                   | Riot API key (needed to collect)                    |
 | `CHAMPION`         | `Singed`                 | Champion to analyse                                 |
 | `PLATFORMS`        | `KR,EUW1,NA1`            | Servers to search for players                       |
-| `LADDER_TIERS`     | `challenger,grandmaster` | Ladders to search (`master` is ~10x bigger)         |
+| `LADDER_TIERS`     | `challenger,grandmaster,master` | Ladders to search (Master is ~10,000 players per server) |
 | `MIN_MASTERY`      | `250000`                 | Mastery points that make someone a main             |
 | `MAX_PLAYERS`      | `100`                    | Most players to follow, highest LP first            |
 | `GAMES_PER_PLAYER` | `30`                     | Newest ranked games checked per player (max 100)    |

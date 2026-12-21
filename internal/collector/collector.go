@@ -107,6 +107,10 @@ func (c *Collector) FindPlayers(ctx context.Context) ([]store.Player, error) {
 				c.Logger.Warn("skipping ladder", "server", platform, "tier", tier, "err", err)
 				continue
 			}
+			// Best players first, so a run cut short (Ctrl+C, an expired
+			// key) has still covered the people who matter most. The
+			// Master ladder alone has ~10,000 players per server.
+			slices.SortFunc(entries, func(a, b riot.LeagueEntry) int { return b.LeaguePoints - a.LeaguePoints })
 			before := len(found)
 			for _, e := range entries {
 				m, err := c.mastery(ctx, platform, e.PUUID)

@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -159,6 +160,7 @@ func TestSkillOrderShortGame(t *testing.T) {
 type fakeRiot struct {
 	matches      map[string]*riot.Match
 	masteryCalls int
+	checked      []string // PUUIDs in the order their mastery was looked up
 	timelines    int
 	badKey       bool
 }
@@ -179,6 +181,7 @@ func (f *fakeRiot) Ladder(_ context.Context, platform, tier string) ([]riot.Leag
 
 func (f *fakeRiot) ChampionMastery(_ context.Context, _, puuid string, _ int) (riot.Mastery, error) {
 	f.masteryCalls++
+	f.checked = append(f.checked, puuid)
 	recent := time.Now().Add(-time.Hour).UnixMilli()
 	switch puuid {
 	case "me":
@@ -247,6 +250,9 @@ func TestRun(t *testing.T) {
 	}
 	if r.timelines != 1 {
 		t.Errorf("fetched %d timelines; the Gragas game shouldn't need one", r.timelines)
+	}
+	if !slices.Equal(r.checked, []string{"tourist", "retired", "me"}) {
+		t.Errorf("checked %v; want highest LP first", r.checked)
 	}
 	players, _ := c.Store.Players(context.Background())
 	if len(players) != 1 || players[0].RiotID() != "Igrek#Fem" || players[0].Tier != "CHALLENGER" || players[0].Mastery != 1_600_000 {

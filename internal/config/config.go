@@ -45,7 +45,7 @@ func Load() (Config, error) {
 	}
 	var err error
 	c.Platforms = list(get("PLATFORMS", "KR,EUW1,NA1"))
-	c.Tiers = list(strings.ToLower(get("LADDER_TIERS", "challenger,grandmaster")))
+	c.Tiers = list(strings.ToLower(get("LADDER_TIERS", "challenger,grandmaster,master")))
 	for _, tier := range c.Tiers {
 		if _, ok := riot.LadderTiers[tier]; !ok {
 			return c, fmt.Errorf("LADDER_TIERS: unknown tier %q", tier)
