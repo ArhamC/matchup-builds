@@ -18,7 +18,8 @@ import (
 )
 
 var data = &ddragon.Data{
-	Version: "16.24.1",
+	Version:  "16.24.1",
+	Versions: []string{"16.24.1", "16.23.1", "16.22.1", "16.21.1"},
 	Items: map[int]ddragon.Item{
 		3116: {ID: 3116, Name: "Rylai's Crystal Scepter", Completed: true},
 		3009: {ID: 3009, Name: "Boots of Swiftness", Boots: true},
@@ -50,9 +51,12 @@ func setup(t *testing.T) http.Handler {
 			Spells: []int{4, 6}, StartItems: []int{1056}, Boots: 3009, Core: []int{3116}, SkillOrder: "Q>E>W",
 		})
 	}
+	// A game from 16.21, before the last three patches: always ignored.
+	st.AddGame(ctx, store.Game{MatchID: "EUW1_old", PlayerID: p.ID, PlayedAt: time.Now().Add(-time.Hour), Patch: "16.21",
+		Win: true, LaneOpponent: 122, Core: []int{3116}})
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	static := fstest.MapFS{"index.html": {Data: []byte("<h1>hi</h1>")}}
-	return New(st, data, data.Champions[27], 30*24*time.Hour, logger).Handler(static)
+	return New(st, data, data.Champions[27], 3, 30*24*time.Hour, logger).Handler(static)
 }
 
 func get(t *testing.T, h http.Handler, path string, out any) int {
@@ -97,7 +101,7 @@ func TestMetaWithNoGames(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer st.Close()
-	h := New(st, data, data.Champions[27], time.Hour, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler(fstest.MapFS{})
+	h := New(st, data, data.Champions[27], 3, time.Hour, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler(fstest.MapFS{})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/meta", nil))
 	// Lists must be [] rather than null, or the page can't draw.

@@ -55,7 +55,7 @@ func run(logger *slog.Logger) error {
 	}
 	defer db.Close()
 
-	site := api.New(db, data, champ, cfg.History, logger)
+	site := api.New(db, data, champ, cfg.Patches, cfg.History, logger)
 
 	if cfg.CollectEvery > 0 && cfg.RiotAPIKey != "" {
 		c, err := collector.New(cfg, data, db, logger)

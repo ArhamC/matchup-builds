@@ -28,6 +28,7 @@ type Server struct {
 	data     *ddragon.Data
 	champion ddragon.Champion
 	history  time.Duration
+	minPatch string // games before this patch are ignored
 	logger   *slog.Logger
 
 	mu       sync.Mutex
@@ -35,9 +36,10 @@ type Server struct {
 	loadedAt time.Time
 }
 
-// New returns a server for the champion's games from the last history.
-func New(st *store.Store, data *ddragon.Data, champion ddragon.Champion, history time.Duration, logger *slog.Logger) *Server {
-	return &Server{store: st, data: data, champion: champion, history: history, logger: logger}
+// New returns a server for the champion's games from the newest patches.
+func New(st *store.Store, data *ddragon.Data, champion ddragon.Champion, patches int, history time.Duration, logger *slog.Logger) *Server {
+	recent := data.RecentPatches(patches)
+	return &Server{store: st, data: data, champion: champion, history: history, minPatch: recent[len(recent)-1], logger: logger}
 }
 
 // Handler serves the API, and the website from static.
@@ -65,12 +67,15 @@ func (s *Server) loadGames(ctx context.Context) ([]store.Game, error) {
 	if s.games != nil && time.Since(s.loadedAt) < cacheFor {
 		return s.games, nil
 	}
-	games, err := s.store.Games(ctx, time.Now().Add(-s.history))
+	all, err := s.store.Games(ctx, time.Now().Add(-s.history))
 	if err != nil {
 		return nil, err
 	}
-	if games == nil {
-		games = []store.Game{}
+	games := []store.Game{}
+	for _, g := range all {
+		if ddragon.ComparePatches(g.Patch, s.minPatch) >= 0 {
+			games = append(games, g)
+		}
 	}
 	s.games, s.loadedAt = games, time.Now()
 	return games, nil

@@ -28,8 +28,9 @@ match + timeline       ──▶  extract each game    ──▶   in buy order,
    default) and keeps
    players with at least 250,000 mastery points on the champion who played
    it recently.
-2. **Collect their games.** For each player it pulls recent ranked solo
-   games on the champion. From the match it takes runes, summoner spells
+2. **Collect their games.** For each player it pulls ranked solo games on
+   the champion from the current patch and the two before it (Riot's patch
+   list decides which those are, so the window moves with each new patch). From the match it takes runes, summoner spells
    and the lane opponent. From the match timeline it takes
    items in the order they were bought (undone purchases removed) and the
    order abilities were maxed.
@@ -89,7 +90,8 @@ Settings come from environment variables or `.env`.
 | `MIN_MASTERY`      | `250000`                 | Mastery points that make someone a main             |
 | `MAX_PLAYERS`      | `100`                    | Most players to follow, highest LP first            |
 | `GAMES_PER_PLAYER` | `30`                     | Newest ranked games checked per player (max 100)    |
-| `HISTORY_DAYS`     | `60`                     | Only use games from this many days                  |
+| `PATCHES`          | `3`                      | Use games from the current patch and the ones before it (3 = current + last two) |
+| `HISTORY_DAYS`     | `60`                     | Never look further back than this many days         |
 | `RIOT_RATE_LIMITS` | `20:1,100:120`           | Requests:seconds windows (raise for a production key) |
 | `COLLECT_EVERY`    | `0` (off)                | Make the server collect on a schedule, like `6h`    |
 | `DATA_DIR`         | `data`                   | Where the database and Data Dragon cache go         |

@@ -17,6 +17,7 @@ func New(cfg config.Config, data *ddragon.Data, db *store.Store, logger *slog.Lo
 	if !ok {
 		return nil, fmt.Errorf("unknown champion %q", cfg.Champion)
 	}
+	patches := data.RecentPatches(cfg.Patches)
 	return &Collector{
 		Riot:   riot.New(cfg.RiotAPIKey, cfg.RateLimits, logger),
 		Store:  db,
@@ -31,6 +32,7 @@ func New(cfg config.Config, data *ddragon.Data, db *store.Store, logger *slog.Lo
 			MaxPlayers:     cfg.MaxPlayers,
 			GamesPerPlayer: cfg.GamesPerPlayer,
 			Since:          time.Now().Add(-cfg.History),
+			MinPatch:       patches[len(patches)-1],
 		},
 	}, nil
 }

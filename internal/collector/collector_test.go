@@ -161,6 +161,7 @@ type fakeRiot struct {
 	matches      map[string]*riot.Match
 	masteryCalls int
 	checked      []string // PUUIDs in the order their mastery was looked up
+	fetched      []string // match ids downloaded
 	timelines    int
 	badKey       bool
 }
@@ -203,6 +204,7 @@ func (f *fakeRiot) MatchIDs(context.Context, string, string, riot.MatchQuery) ([
 }
 
 func (f *fakeRiot) Match(_ context.Context, _, id string) (*riot.Match, error) {
+	f.fetched = append(f.fetched, id)
 	if m, ok := f.matches[id]; ok {
 		return m, nil
 	}
@@ -269,6 +271,26 @@ func TestRun(t *testing.T) {
 	games, _ := c.Store.Games(context.Background(), time.Time{})
 	if len(games) != 1 || games[0].PlayerID != players[0].ID {
 		t.Errorf("saved %+v", games)
+	}
+}
+
+func TestRunStopsAtOlderPatches(t *testing.T) {
+	old := match("EUW1_2", singed)
+	old.Info.GameVersion = "16.21.500.1"
+	r := &fakeRiot{matches: map[string]*riot.Match{
+		"EUW1_1": match("EUW1_1", singed), // 16.24
+		"EUW1_2": old,
+		"EUW1_3": match("EUW1_3", singed), // never reached: ids are newest first
+	}}
+	c := newCollector(t, r)
+	c.Config.MinPatch = "16.22"
+
+	res, err := c.Run(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res.NewGames != 1 || !slices.Equal(r.fetched, []string{"EUW1_1", "EUW1_2"}) {
+		t.Errorf("result %+v, fetched %v", res, r.fetched)
 	}
 }
 

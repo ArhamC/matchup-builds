@@ -4,6 +4,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"sync/atomic"
 	"testing"
 )
@@ -126,7 +127,7 @@ func TestLoaderCachesAndFallsBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if d.Version != "16.24.1" || len(d.Champions) != 5 || !d.Items[3116].Completed {
+	if d.Version != "16.24.1" || len(d.Versions) != 2 || len(d.Champions) != 5 || !d.Items[3116].Completed {
 		t.Fatalf("loaded %+v", d.Version)
 	}
 
@@ -136,8 +137,21 @@ func TestLoaderCachesAndFallsBack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("offline load: %v", err)
 	}
-	if d.Version != "16.24.1" || len(d.Champions) != 5 {
-		t.Errorf("offline load got version %q", d.Version)
+	if d.Version != "16.24.1" || len(d.Versions) != 2 || len(d.Champions) != 5 {
+		t.Errorf("offline load got version %q, versions %v", d.Version, d.Versions)
+	}
+}
+
+func TestRecentPatches(t *testing.T) {
+	d := &Data{Version: "16.24.1", Versions: []string{"16.24.1", "16.23.2", "16.23.1", "16.22.1", "16.21.1", "lolpatch_7.20"}}
+	if got := d.RecentPatches(3); !slices.Equal(got, []string{"16.24", "16.23", "16.22"}) {
+		t.Errorf("got %v", got)
+	}
+	if got := (&Data{Version: "16.24.1"}).RecentPatches(3); !slices.Equal(got, []string{"16.24"}) {
+		t.Errorf("no version list: %v", got)
+	}
+	if Patch("16.24.846.9498") != "16.24" || ComparePatches("16.9", "16.22") >= 0 {
+		t.Error("Patch or ComparePatches wrong")
 	}
 }
 

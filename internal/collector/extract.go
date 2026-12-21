@@ -35,7 +35,7 @@ func Extract(m *riot.Match, tl *riot.Timeline, puuid string, champion int, items
 	g := store.Game{
 		MatchID:  m.Metadata.MatchID,
 		PlayedAt: time.UnixMilli(m.Info.GameCreation),
-		Patch:    patch(m.Info.GameVersion),
+		Patch:    ddragon.Patch(m.Info.GameVersion),
 		Duration: int(m.Info.GameDuration),
 		Position: me.TeamPosition,
 		Win:      me.Win,
@@ -175,15 +175,6 @@ func SkillOrder(tl *riot.Timeline, participant int) string {
 		keys[i] = s.key
 	}
 	return strings.Join(keys, ">")
-}
-
-// patch turns "16.24.846.9498" into "16.24".
-func patch(version string) string {
-	parts := strings.SplitN(version, ".", 3)
-	if len(parts) < 2 {
-		return version
-	}
-	return parts[0] + "." + parts[1]
 }
 
 func sorted(xs []int) []int {

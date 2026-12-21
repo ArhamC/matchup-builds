@@ -35,6 +35,7 @@ type Config struct {
 	MaxPlayers     int           // how many of them to follow (highest LP first)
 	GamesPerPlayer int           // newest ranked games to look at per player (max 100)
 	Since          time.Time     // ignore games (and players inactive) before this
+	MinPatch       string        // ignore games before this patch, e.g. "16.22"
 	RecheckAfter   time.Duration // how long a mastery lookup stays valid
 }
 
@@ -206,6 +207,7 @@ func (c *Collector) collectPlayer(ctx context.Context, p store.Player) (added, s
 	if err != nil {
 		return 0, 0, err
 	}
+	// Match ids come newest first: once a game is too old, the rest are too.
 	for _, id := range ids {
 		known, err := c.Store.Known(ctx, id)
 		if err != nil {
@@ -215,6 +217,9 @@ func (c *Collector) collectPlayer(ctx context.Context, p store.Player) (added, s
 			continue
 		}
 		ok, err := c.collectMatch(ctx, region, id, p)
+		if errors.Is(err, errOldPatch) {
+			break
+		}
 		if fatal(ctx, err) {
 			return added, skipped, err
 		}
@@ -231,11 +236,22 @@ func (c *Collector) collectPlayer(ctx context.Context, p store.Player) (added, s
 	return added, skipped, nil
 }
 
+// errOldPatch means a game is from before the patches we keep.
+var errOldPatch = errors.New("game is from an older patch")
+
 // collectMatch saves one match if the player was on the champion.
 func (c *Collector) collectMatch(ctx context.Context, region, id string, p store.Player) (bool, error) {
 	m, err := c.Riot.Match(ctx, region, id)
 	if err != nil {
 		return false, err
+	}
+	if c.Config.MinPatch != "" && ddragon.ComparePatches(ddragon.Patch(m.Info.GameVersion), c.Config.MinPatch) < 0 {
+		// Remember it so it's never downloaded again. Later runs pass it
+		// and stop at the next older game, which costs one call per player.
+		if err := c.Store.Skip(ctx, id, "old patch"); err != nil {
+			return false, err
+		}
+		return false, errOldPatch
 	}
 	// Check the champion before paying for the (large) timeline request.
 	if me, ok := Find(m, p.PUUID); !ok || me.ChampionID != c.Config.Champion.Key {

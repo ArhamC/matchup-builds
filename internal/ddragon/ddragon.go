@@ -98,7 +98,8 @@ var Spells = map[int]Spell{
 
 // Data is one patch's worth of static data.
 type Data struct {
-	Version   string
+	Version   string   // newest patch, e.g. "16.24.1"
+	Versions  []string // every release, newest first
 	Items     map[int]Item
 	Runes     map[int]Rune
 	Styles    map[int]Style
@@ -132,16 +133,12 @@ func (l *Loader) Load(ctx context.Context) (*Data, error) {
 		l.HTTP = &http.Client{Timeout: 30 * time.Second}
 	}
 
-	version, err := l.latestVersion(ctx)
+	versions, err := l.versions(ctx)
 	if err != nil {
-		cached, cerr := l.cachedVersion()
-		if cerr != nil {
-			return nil, fmt.Errorf("finding the current patch: %w", err)
-		}
-		version = cached
+		return nil, fmt.Errorf("finding the current patch: %w", err)
 	}
-
-	d := &Data{Version: version}
+	version := versions[0]
+	d := &Data{Version: version, Versions: versions}
 	steps := []struct {
 		file  string
 		parse func([]byte) error
@@ -162,16 +159,68 @@ func (l *Loader) Load(ctx context.Context) (*Data, error) {
 	return d, nil
 }
 
-func (l *Loader) latestVersion(ctx context.Context) (string, error) {
+// versions returns every release, newest first. It's saved on disk so it
+// can be read when the CDN is down.
+func (l *Loader) versions(ctx context.Context) ([]string, error) {
+	var cache string
+	if l.CacheDir != "" {
+		cache = filepath.Join(l.CacheDir, "versions.json")
+	}
 	raw, err := l.get(ctx, l.BaseURL+"/api/versions.json")
+	if err == nil && cache != "" {
+		if mkErr := os.MkdirAll(l.CacheDir, 0o755); mkErr == nil {
+			_ = os.WriteFile(cache, raw, 0o644)
+		}
+	}
+	if err != nil && cache != "" {
+		raw, err = os.ReadFile(cache)
+	}
 	if err != nil {
-		return "", err
+		// Older caches have no versions.json: fall back to the newest
+		// patch folder.
+		if v, cerr := l.cachedVersion(); cerr == nil {
+			return []string{v}, nil
+		}
+		return nil, err
 	}
 	var versions []string
 	if err := json.Unmarshal(raw, &versions); err != nil || len(versions) == 0 {
-		return "", errors.New("unexpected versions.json")
+		return nil, errors.New("unexpected versions.json")
 	}
-	return versions[0], nil
+	return versions, nil
+}
+
+// Patch turns a version like "16.24.1" or "16.24.846.9498" into "16.24".
+func Patch(version string) string {
+	parts := strings.SplitN(version, ".", 3)
+	if len(parts) < 2 {
+		return version
+	}
+	return parts[0] + "." + parts[1]
+}
+
+// ComparePatches orders patches numerically: "16.9" comes before "16.24".
+func ComparePatches(a, b string) int { return compareVersions(a, b) }
+
+// RecentPatches returns the newest n patches, newest first, e.g.
+// ["16.24", "16.23", "16.22"].
+func (d *Data) RecentPatches(n int) []string {
+	versions := d.Versions
+	if len(versions) == 0 {
+		versions = []string{d.Version}
+	}
+	var out []string
+	for _, v := range versions {
+		p := Patch(v)
+		if strings.HasPrefix(v, "lolpatch") || (len(out) > 0 && out[len(out)-1] == p) {
+			continue
+		}
+		out = append(out, p)
+		if len(out) == n {
+			break
+		}
+	}
+	return out
 }
 
 // cachedVersion returns the newest patch saved on disk.

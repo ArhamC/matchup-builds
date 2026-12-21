@@ -24,7 +24,8 @@ type Config struct {
 	MinMastery     int           // MIN_MASTERY: mastery points that make a main
 	MaxPlayers     int           // MAX_PLAYERS
 	GamesPerPlayer int           // GAMES_PER_PLAYER
-	History        time.Duration // HISTORY_DAYS: only use games this recent
+	Patches        int           // PATCHES: use games from the newest this many patches
+	History        time.Duration // HISTORY_DAYS: never look further back than this
 	RateLimits     []riot.Window // RIOT_RATE_LIMITS
 	Port           string        // PORT
 	CollectEvery   time.Duration // COLLECT_EVERY, 0 = server never collects
@@ -67,6 +68,12 @@ func Load() (Config, error) {
 	}
 	if c.GamesPerPlayer > 100 {
 		c.GamesPerPlayer = 100 // the API's maximum
+	}
+	if c.Patches, err = getInt("PATCHES", 3); err != nil {
+		return c, err
+	}
+	if c.Patches < 1 {
+		c.Patches = 1
 	}
 	days, err := getInt("HISTORY_DAYS", 60)
 	if err != nil {
