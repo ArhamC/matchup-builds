@@ -113,6 +113,7 @@ func (s *Server) meta(w http.ResponseWriter, r *http.Request) {
 		Champion: champJSON{s.champion.Key, s.champion.ID, s.champion.Name},
 		Version:  s.data.Version,
 		Games:    len(games),
+		Patches:  []string{},
 		Items:    map[int]string{},
 		Runes:    map[int]runeJSON{},
 		Shards:   ddragon.Shards,

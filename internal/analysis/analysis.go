@@ -78,7 +78,9 @@ type Weigher func(store.Game) float64
 // Recommend aggregates the games that weigh more than zero.
 func Recommend(games []store.Game, weigh Weigher) Build {
 	var used []weighted
-	var b Build
+	// Empty lists, not nil, so an empty build is still a valid shape in JSON.
+	b := Build{Runes: []RunePage{}, Keystones: []Stat{}, Spells: []Stat{}, Start: []Stat{},
+		Boots: []Stat{}, Path: []Slot{}, Skills: []Stat{}}
 	var wins float64
 	for _, g := range games {
 		w := weigh(g)
@@ -118,7 +120,7 @@ func Recommend(games []store.Game, weigh Weigher) Build {
 	b.Start = rank(used, base, b.Weight, func(g store.Game) []int { return g.StartItems }, nil)
 	b.Boots = rank(used, base, b.Weight, func(g store.Game) []int { return nonZero(g.Boots) }, nil)
 	b.Skills = rank(used, base, b.Weight, func(g store.Game) []int { return []int{0} }, func(g store.Game) string { return g.SkillOrder })
-	b.Path = path(used, base, 3)
+	b.Path = append(b.Path, path(used, base, 3)...)
 	return b
 }
 

@@ -91,6 +91,22 @@ func TestMeta(t *testing.T) {
 	}
 }
 
+func TestMetaWithNoGames(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "empty.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer st.Close()
+	h := New(st, data, data.Champions[27], time.Hour, slog.New(slog.NewTextHandler(io.Discard, nil))).Handler(fstest.MapFS{})
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", "/api/meta", nil))
+	// Lists must be [] rather than null, or the page can't draw.
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `"patches":[]`) || strings.Contains(body, `"items":null`) {
+		t.Errorf("empty meta: %d %s", rec.Code, body)
+	}
+}
+
 func TestBuild(t *testing.T) {
 	h := setup(t)
 	var b struct {

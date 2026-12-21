@@ -66,7 +66,7 @@ func TestOnlyMatchingGamesCount(t *testing.T) {
 	if b.Games != 1 || b.Keystones[0].IDs[0] != conq || b.WinRate != 0 {
 		t.Errorf("vs Teemo = %+v", b)
 	}
-	if empty := Recommend(games, VsChampion(1)); empty.Games != 0 || empty.Runes != nil {
+	if empty := Recommend(games, VsChampion(1)); empty.Games != 0 || empty.Runes == nil || len(empty.Runes) != 0 || empty.Path == nil {
 		t.Errorf("no games should give an empty build: %+v", empty)
 	}
 }
