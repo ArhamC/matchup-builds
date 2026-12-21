@@ -77,6 +77,25 @@ var Shards = map[int]string{
 	5013: "Tenacity and Slow Resist",
 }
 
+// Spell is a summoner spell. Image is its icon under /cdn/<version>/img/spell/.
+type Spell struct {
+	Name  string `json:"name"`
+	Image string `json:"image"`
+}
+
+// Spells are the summoner spells used in ranked games.
+var Spells = map[int]Spell{
+	1:  {"Cleanse", "SummonerBoost.png"},
+	3:  {"Exhaust", "SummonerExhaust.png"},
+	4:  {"Flash", "SummonerFlash.png"},
+	6:  {"Ghost", "SummonerHaste.png"},
+	7:  {"Heal", "SummonerHeal.png"},
+	11: {"Smite", "SummonerSmite.png"},
+	12: {"Teleport", "SummonerTeleport.png"},
+	14: {"Ignite", "SummonerDot.png"},
+	21: {"Barrier", "SummonerBarrier.png"},
+}
+
 // Data is one patch's worth of static data.
 type Data struct {
 	Version   string
